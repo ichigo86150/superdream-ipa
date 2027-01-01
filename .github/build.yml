@@ -21,21 +21,27 @@ jobs:
           chmod +x setup
           ./setup
 
-      - name: Build Unsigned Archive
+      - name: Build Unsigned App
         run: |
-          xcodebuild archive \
+          set -o pipefail
+          xcodebuild build \
             -project ios/superdream.xcodeproj \
             -scheme superdream \
-            -configuration Release \
-            -archivePath build/superdream.xcarchive \
+            -configuration Debug \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGNING_ALLOWED=NO \
+            DEVELOPMENT_TEAM="" \
+
+            | tee build.log || (grep -i "error:" build.log | tail -n 25 && exit 1)
 
       - name: Package IPA
         run: |
           mkdir -p Payload
-          cp -r build/superdream.xcarchive/Products/Applications/*.app Payload/
+          cp -r build/DerivedData/Build/Products/Debug-iphoneos/*.app Payload/
           zip -r superdream.ipa Payload
 
       - name: Upload IPA
