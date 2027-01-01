@@ -1,0 +1,51 @@
+name: Build Superdream IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install dependencies
+        run: |
+          brew install cmake xcodegen
+
+      - name: Run setup
+        run: |
+          chmod +x setup
+          ./setup
+
+      - name: Build Unsigned App
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project ios/superdream.xcodeproj \
+            -scheme superdream \
+            -configuration Debug \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            DEVELOPMENT_TEAM="" \
+
+            | tee build.log || (grep -i "error:" build.log | tail -n 25 && exit 1)
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -r build/DerivedData/Build/Products/Debug-iphoneos/*.app Payload/
+          zip -r superdream.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: superdream-ipa
+          path: superdream.ipa
