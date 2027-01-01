@@ -27,6 +27,8 @@ jobs:
             -project ios/superdream.xcodeproj \
             -scheme superdream \
             -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
             -archivePath build/superdream.xcarchive \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
